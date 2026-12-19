@@ -48,13 +48,14 @@ blob = {
     "lic": slim(load("exploration_licences_2024.geojson"), LIC_KEYS, 5),
     "gold": slim(gold, PT_KEYS, 4),
     "min": slim(others, PT_KEYS, 4),
+    "mine": load("stimson_mines_laos.geojson"),
 }
 s = json.dumps(blob, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 tpl = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
 html = tpl.replace("__DATA__", s)
 with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
     f.write(html)
-print("index.html", len(html.encode()) // 1024, "KB;", len(others["features"]), "điểm khác,", len(gold["features"]), "điểm vàng")
+print("index.html", len(html.encode()) // 1024, "KB;", len(others["features"]), "điểm khác,", len(gold["features"]), "điểm vàng,", len(blob["mine"]["features"]), "mỏ Stimson")
 
 
 # ---------- Bản đồ tĩnh SVG (hiện khi trình xem không chạy JavaScript, ví dụ Zalo) ----------
@@ -107,6 +108,8 @@ def build_static():
     for key in ("khac", "dong", "vang"):
         c, fo, sw = cls[key]
         parts.append(f'<g fill="{c}" fill-opacity="{fo}" stroke="{c}" stroke-width="{sw}">' + "".join(f'<path d="{d}"/>' for d in groups[key]) + "</g>")
+    parts.append('<g fill="#ff3df2" stroke="#0b1433" stroke-width="0.6">' + "".join(
+        '<rect x="{}" y="{}" width="5" height="5"/>'.format(*[v - 2.5 for v in P(*f["geometry"]["coordinates"])]) for f in blob["mine"]["features"]) + "</g>")
     parts.append('<g fill="#ff9f1c" stroke="#0b1433" stroke-width="0.8">' + "".join(
         '<circle cx="{}" cy="{}" r="3.2"/>'.format(*P(*f["geometry"]["coordinates"])) for f in blob["gold"]["features"]) + "</g>")
     lab = []
@@ -131,10 +134,11 @@ def build_static():
             '<span><i style="border-color:#e8452c;background:#e8452c40"></i>Lô có đồng</span>'
             '<span><i style="border-color:#4fc1c6;background:#4fc1c626"></i>Lô khoáng sản khác</span>'
             '<span><i style="border-color:#0b1433;background:#ff9f1c;border-radius:50%"></i>Điểm khoáng hoá vàng (UN 1990, tài liệu cũ)</span>'
+            '<span><i style="border-color:#0b1433;background:#ff3df2"></i>Mỏ phát hiện từ ảnh vệ tinh (Stimson, cập nhật 12/2026)</span>'
             '<span><i style="border-color:#e8452c;height:2px;border-width:1px"></i>Đứt gãy</span></div>'
             '<table><thead><tr><th>Tỉnh</th><th>Số lô</th><th>Lô có vàng</th><th>km²</th></tr></thead><tbody>' + tr + '</tbody></table>'
             '<p style="color:var(--mute);font-size:13px">Lớp giấy phép chỉ có giấy phép THĂM DÒ năm 2024, không có mỏ đã cấp phép khai thác. '
-            'Nguồn: ArcGIS FeatureServer Map_WFL1; làm sạch bởi CTL VN, 19/12/2026.</p></div>')
+            'Nguồn giấy phép: ArcGIS FeatureServer Map_WFL1 (sửa lần cuối 09/07/2025). Mỏ vệ tinh: Stimson Center/Planet Labs, cập nhật đến 07/12/2026. Làm sạch bởi CTL VN, 19/12/2026.</p></div>')
 
 with open(os.path.join(DATA, "tong_hop_theo_tinh.csv"), encoding="utf-8-sig") as f:
     summary_rows = [r for r in csv.DictReader(f)]
