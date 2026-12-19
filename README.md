@@ -45,10 +45,11 @@ data/
   geology_north_laos_200k_table.csv          bảng địa chất 1:200k
   tong_hop_theo_tinh.csv                     số lô, lô có vàng, km² theo tỉnh
   lao_provinces_simplified.geojson           ranh tỉnh dùng cho bản đồ
-  stimson_mines_laos.geojson / .csv          591 mỏ phát hiện từ ảnh vệ tinh (Stimson)
+  stimson_mines_laos.geojson / .csv          591 mỏ phát hiện từ ảnh vệ tinh (Stimson), có cột trong/ngoài lô
+  mo_ve_tinh_trong_ngoai_lo_theo_tinh.csv    thống kê mỏ trong/ngoài lô theo tỉnh
   qa_report.json                             kết quả kiểm tra tự động
 raw/                            dữ liệu tải nguyên gốc
-scripts/                        clean.py, stimson.py, build_map.py, template.html, area_check.py
+scripts/                        clean.py, stimson.py, overlay.py, build_map.py, template.html, area_check.py
 ```
 
 CSV lưu UTF-8 có BOM, mở thẳng bằng Excel vẫn đọc được chữ Lào.
@@ -70,11 +71,35 @@ CSV lưu UTF-8 có BOM, mở thẳng bằng Excel vẫn đọc được chữ L�
 - Mỏ Stimson: nhận diện bằng ảnh vệ tinh, **chưa kiểm tra thực địa**, chỉ gồm mỏ dọc sông, không cho biết mỏ có phép hay không. Cột kim loại trống với mỏ sa khoáng và ngâm chiết đống (Stimson chỉ nói chung là vàng, bạc, thiếc, đồng...). Cột `Tinh_ranh` gán theo ranh tỉnh; 24/591 điểm sát ranh khác với tỉnh Stimson ghi (`Tinh_nguon`).
 - Ranh tỉnh geoBoundaries là bản đơn giản hoá. Lô nằm sát ranh tỉnh có thể bị gán sang tỉnh bên cạnh.
 
+## Mỏ vệ tinh so với lô giấy phép
+
+`scripts/overlay.py` xét từng mỏ Stimson: nằm trong lô thăm dò, ngoài lô trong vòng 1 km, hay ngoài lô xa hơn 1 km (tính khoảng cách trên UTM 48N). Đã kiểm tra lại bằng phép xét điểm trong đa giác trên toạ độ địa lý: cùng ra 134 mỏ trong lô. Kết quả theo tỉnh nằm trong `data/mo_ve_tinh_trong_ngoai_lo_theo_tinh.csv`.
+
+| Tỉnh | Tổng mỏ | Trong lô | Trong lô có vàng | Ngoài lô ≤1 km | Ngoài lô >1 km | Mới 2024–26 | Mới, ngoài lô | % ngoài lô |
+|---|---|---|---|---|---|---|---|---|
+| Attapư | 190 | 36 | 34 | 36 | 118 | 20 | 20 | 81,1 |
+| Viêng Chăn (tỉnh) | 105 | 12 | 2 | 22 | 71 | 63 | 61 | 88,6 |
+| Sê Kông | 104 | 32 | 30 | 15 | 57 | 21 | 14 | 69,2 |
+| Xiêng Khoảng | 58 | 10 | 1 | 22 | 26 | 43 | 33 | 82,8 |
+| Xaysômbun | 45 | 28 | 28 | 10 | 7 | 35 | 14 | 37,8 |
+| Bolikhămxay | 22 | 3 | 3 | 8 | 11 | 9 | 9 | 86,4 |
+| Savannakhẹt | 17 | 0 | 0 | 0 | 17 | 10 | 10 | 100,0 |
+| Khăm Muộn | 16 | 0 | 0 | 1 | 15 | 0 | 0 | 100,0 |
+| Hủa Phăn | 13 | 3 | 1 | 10 | 0 | 8 | 6 | 76,9 |
+| Luông Pha Bang | 9 | 1 | 0 | 0 | 8 | 9 | 8 | 88,9 |
+| Thủ đô Viêng Chăn | 8 | 6 | 0 | 2 | 0 | 8 | 2 | 25,0 |
+| Bò Kẹo | 3 | 3 | 0 | 0 | 0 | 3 | 0 | 0,0 |
+| U Đôm Xay | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 100,0 |
+| **TỔNG** | 591 | 134 | 99 | 126 | 331 | 230 | 178 | 77,3 |
+
+Cách đọc: "ngoài lô" chỉ có nghĩa là ngoài **229 lô thăm dò** trong lớp này. Lớp giấy phép không có mỏ đã cấp phép khai thác và có thể thiếu giấy phép do tỉnh cấp, nên **không được** coi mỏ ngoài lô là mỏ không phép.
+
 ## Chạy lại
 
 ```bash
 pip install shapely pyproj
 python3 scripts/clean.py raw .        # sinh data/
 python3 scripts/stimson.py raw/stimson_mines_all.csv .   # lọc mỏ Stimson phần Lào
+python3 scripts/overlay.py .          # đối chiếu mỏ với lô
 python3 scripts/build_map.py .        # sinh index.html
 ```

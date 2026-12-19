@@ -107,6 +107,7 @@ aside footer{color:var(--mute);font-size:13px;margin-top:auto}
     <label><input type="checkbox" id="lyMin"><span class="sw" style="border-color:#8b9bd9;background:#8b9bd9;border-radius:50%"></span>Điểm khoáng sản khác (579)</label>
     <label><input type="checkbox" id="lyMine" checked><span class="sw" style="border-color:#0b1433;background:#ff3df2;border-radius:50%"></span>Mỏ phát hiện từ ảnh vệ tinh 2026 (591)</label>
     <label><input type="checkbox" id="newMine"> Chỉ mỏ mới xuất hiện 2024–2026</label>
+    <label><input type="checkbox" id="outMine"> Chỉ mỏ nằm ngoài lô giấy phép</label>
     <label><input type="checkbox" id="lyFlt" checked><span class="sw" style="border-color:var(--cu);background:transparent;height:2px;border-width:1px"></span>Đứt gãy</label>
   </fieldset>
   <div>
@@ -168,9 +169,11 @@ const ptPopup = p => `<div class="pp"><b>${esc(p.Mineral)} · ${esc(p.Locality)}
 const mineCol = {'Alluvial Mining': '#ff3df2', 'Heap Leach': '#ffffff', 'In-situ Leaching': '#3dff8b'};
 const minePopup = p => `<div class="pp"><b>Mỏ phát hiện từ ảnh vệ tinh</b><dl>
   ${row('Kiểu khai thác', p.Phuong_phap_VN)}${row('Kim loại', p.Kim_loai)}${row('Năm xuất hiện', p.Nam_xuat_hien)}
+  ${row('So với lô', p.Vi_tri_lo + (p.Cach_lo_km ? ` (cách ${p.Cach_lo_km.toLocaleString('vi-VN')} km)` : ''))}
+  ${row(p.Cach_lo_km ? 'Lô gần nhất' : 'Thuộc lô', `#${p.Lo_gan_nhat_ID} · ${p.Lo_gan_nhat_cty || 'không ghi tên'} · ${p.Lo_gan_nhat_ks}`)}
   ${row('Tỉnh', VN[p.Tinh_ranh] || p.Tinh_nguon)}${row('Lưu vực', [p.Luu_vuc, p.Luu_vuc_phu].filter(Boolean).join(' / '))}
   ${row('Toạ độ', `${p.Lat}, ${p.Lon}`)}${row('Cập nhật', p.Cap_nhat)}${row('Nguồn', p.Nguon)}</dl>
-  <div class="warn">Nhận diện từ ảnh vệ tinh, chưa kiểm tra thực địa. Không cho biết mỏ có phép hay không.</div></div>`;
+  <div class="warn">Nhận diện từ ảnh vệ tinh, chưa kiểm tra thực địa. Ngoài lô thăm dò không có nghĩa là không phép: lớp giấy phép thiếu giấy phép khai thác và giấy phép cấp tỉnh.</div></div>`;
 const mineItems = [];
 const mineLayer = L.geoJSON(D.mine, {
   pointToLayer: (f, ll) => L.circleMarker(ll, {radius: 4, color: '#0b1433', weight: 1, fillColor: mineCol[f.properties.Phuong_phap] || '#ff3df2', fillOpacity: 0.95}),
@@ -209,9 +212,9 @@ function refresh() {
   }
   mineLayer.clearLayers();
   let mn = 0, mn2 = 0;
-  const nm = $('newMine').checked;
+  const nm = $('newMine').checked, om = $('outMine').checked;
   for (const it of mineItems) {
-    if ((pv && it.p.Tinh_ranh !== pv) || (nm && !it.p.Moi_2024_2026)) continue;
+    if ((pv && it.p.Tinh_ranh !== pv) || (nm && !it.p.Moi_2024_2026) || (om && it.p.Vi_tri_lo === 'Trong lô')) continue;
     mineLayer.addLayer(it.l); mn++; mn2 += it.p.Moi_2024_2026 ? 1 : 0;
   }
   $('sM').textContent = mn; $('sM2').textContent = mn2;
@@ -225,7 +228,7 @@ $('prov').addEventListener('change', () => {
   const pv = $('prov').value, shp = pv && provShape(pv);
   map.fitBounds(shp ? shp.getBounds() : provLayer.getBounds(), {padding: [10, 10]});
 });
-for (const id of ['onlyGold', 'lyLic', 'lyGold', 'lyMin', 'lyFlt', 'lyMine', 'newMine']) $(id).addEventListener('change', refresh);
+for (const id of ['onlyGold', 'lyLic', 'lyGold', 'lyMin', 'lyFlt', 'lyMine', 'newMine', 'outMine']) $(id).addEventListener('change', refresh);
 
 const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 const hay = [
