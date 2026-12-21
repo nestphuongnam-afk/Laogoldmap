@@ -61,6 +61,8 @@ CSV lưu UTF-8 có BOM, mở thẳng bằng Excel vẫn đọc được chữ L�
 3. **Khoáng sản.** `Khoang_san_VN` dịch từ chữ Lào theo từ điển trong `clean.py`. Lưu ý: ຄໍາ = **vàng**, ທອງ = **đồng**. Từ chưa chắc nghĩa được giữ nguyên với nhãn "chưa dịch", ví dụ ກວັກ, ຫີນກາວ.
 4. **Cờ `Co_vang`.** Bật khi chữ khoáng sản có ຄໍາ (58 lô). Một số lô viết sai hoặc viết tắt (ຄໍ່າ, ຄທງ) **chưa** được tính, `Ghi_chu` có ghi "có thể có vàng".
 5. Quốc gia và trạng thái ghi bằng chữ Lào đã đổi sang tiếng Anh (ສປ ຈີນ → China, ສໍາຫຼວດ → Exploration). Đã sửa chính tả Rusia → Russia, Austraria → Australia.
+6. **Hình học lô (sửa 21/12/2026).** Bốn lô có ranh nguồn bị lỗi (OBJECTID 33, 144, 205, 225: vòng lồng nhau hoặc tự chạm) đã sửa theo quy tắc chẵn-lẻ, vòng lồng bên trong là lỗ. Diện tích sau khi sửa khớp số khai trong nguồn (lệch dưới 0,2%). Không dùng `buffer(0)` vì cách đó lấp mất lỗ.
+7. **Lô trùng.** OBJECTID 51 và 166 (Phongsaly, cùng công ty, trạng thái Applying) có ranh trùng hoàn toàn, 50,04 km² mỗi lô. Giữ cả hai bản ghi như nguồn và ghi trong `Ghi_chu`. Nếu chỉ tính một lần, tổng diện tích là **16.425 km²** thay vì 16.475 km².
 
 ## Giới hạn cần biết
 

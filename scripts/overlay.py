@@ -13,7 +13,8 @@ OUT = sys.argv[1]; DATA = os.path.join(OUT, "data")
 tf = Transformer.from_crs(4326, 32648, always_xy=True).transform
 lic = json.load(open(os.path.join(DATA, "exploration_licences_2024.geojson"), encoding="utf-8"))["features"]
 lic = [f for f in lic if f.get("geometry")]
-polys = [transform(tf, shape(f["geometry"])).buffer(0) for f in lic]
+polys = [transform(tf, shape(f["geometry"])) for f in lic]
+assert all(p.is_valid for p in polys), "ranh lô lỗi hình học: chạy lại clean.py"
 tree = STRtree(polys)
 mp = os.path.join(DATA, "stimson_mines_laos.geojson")
 mines = json.load(open(mp, encoding="utf-8"))

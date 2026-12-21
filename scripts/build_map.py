@@ -138,7 +138,7 @@ def build_static():
             '<span><i style="border-color:#e8452c;height:2px;border-width:1px"></i>Đứt gãy</span></div>'
             '<table><thead><tr><th>Tỉnh</th><th>Số lô</th><th>Lô có vàng</th><th>km²</th></tr></thead><tbody>' + tr + '</tbody></table>'
             '<p style="color:var(--mute);font-size:13px">Lớp giấy phép chỉ có giấy phép THĂM DÒ năm 2024, không có mỏ đã cấp phép khai thác. '
-            'Nguồn giấy phép: ArcGIS FeatureServer Map_WFL1 (sửa lần cuối 09/07/2025). Mỏ vệ tinh: Stimson Center/Planet Labs, cập nhật đến 07/12/2026. Làm sạch bởi CTL VN, 19/12/2026.</p></div>')
+            'Nguồn giấy phép: ArcGIS FeatureServer Map_WFL1 (sửa lần cuối 09/07/2025). Mỏ vệ tinh: Stimson Center/Planet Labs, cập nhật đến 07/12/2026. Làm sạch bởi CTL VN, 21/12/2026.</p></div>')
 
 with open(os.path.join(DATA, "tong_hop_theo_tinh.csv"), encoding="utf-8-sig") as f:
     summary_rows = [r for r in csv.DictReader(f)]

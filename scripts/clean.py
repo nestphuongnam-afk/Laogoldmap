@@ -5,7 +5,9 @@
 """
 import csv, json, os, re, sys
 from collections import Counter
-from shapely.geometry import shape, mapping
+from shapely import set_precision
+from shapely.geometry import shape, mapping, MultiPolygon
+from shapely.validation import make_valid
 from pyproj import Geod
 
 RAW, OUT = sys.argv[1], sys.argv[2]
@@ -34,6 +36,17 @@ def rnd(coords, nd=6):
     if isinstance(coords, (int, float)):
         return round(coords, nd)
     return [rnd(c, nd) for c in coords]
+
+def fix_geom(g):
+    """Sửa hình học lỗi theo quy tắc chẵn-lẻ (vòng lồng bên trong là lỗ), chỉ giữ phần đa giác.
+
+    Không dùng buffer(0): nó lấp mất lỗ và làm sai diện tích so với số khai trong nguồn.
+    """
+    g = set_precision(make_valid(g), 1e-6)
+    polys = [x for x in getattr(g, "geoms", [g]) for x in getattr(x, "geoms", [x]) if x.geom_type == "Polygon"]
+    g = polys[0] if len(polys) == 1 else MultiPolygon(polys)
+    assert g.is_valid and not g.is_empty
+    return g
 
 def clean_str(v):
     if v is None:
@@ -128,7 +141,7 @@ def prov_spatial(geom):
 
 # ---------- Lớp 11: giấy phép thăm dò 2024 ----------
 L11 = load("L11_explo.geojson")
-feats, rows, nogeom = [], [], []
+feats, rows, nogeom, fixed = [], [], [], []
 mismatch = []
 for f in L11["features"]:
     p = f["properties"]
@@ -136,6 +149,11 @@ for f in L11["features"]:
     raw_prov = clean_str(p.get("Province"))
     tp, tnote = prov_from_text(raw_prov)
     g = shape(f["geometry"]) if f.get("geometry") else None
+    geo_out = f.get("geometry")
+    if g and not g.is_valid:
+        g = fix_geom(g)
+        geo_out = json.loads(json.dumps(mapping(g)))
+        fixed.append(oid)
     sp, share = prov_spatial(g) if g else ("", 0)
     area_geo = abs(geod.geometry_area_perimeter(g)[0]) / 1e6 if g else None
     a_raw = p.get("Area_ha") or 0
@@ -159,6 +177,8 @@ for f in L11["features"]:
         mismatch.append(oid)
     if g and share < 0.8:
         notes.append(f"lô vắt qua ranh tỉnh ({share:.0%} ở {sp})")
+    if oid in fixed:
+        notes.append("ranh nguồn bị lỗi hình học, đã sửa")
     if not g:
         notes.append("không có ranh lô")
         nogeom.append(oid)
@@ -193,7 +213,19 @@ for f in L11["features"]:
     rows.append(props)
     if g:
         feats.append({"type": "Feature", "properties": props,
-                      "geometry": {"type": f["geometry"]["type"], "coordinates": rnd(f["geometry"]["coordinates"])}})
+                      "geometry": {"type": geo_out["type"], "coordinates": rnd(geo_out["coordinates"])}})
+
+# Lô trùng ranh hoàn toàn: giữ cả hai bản ghi như nguồn, chỉ ghi chú và tính thêm tổng không trùng
+seen, dup_groups = {}, []
+for ft in feats:
+    seen.setdefault(shape(ft["geometry"]).normalize().wkb, []).append(ft["properties"])
+for ps in seen.values():
+    if len(ps) > 1:
+        dup_groups.append([q["OBJECTID"] for q in ps])
+        for q in ps:
+            other = ", ".join(str(o["OBJECTID"]) for o in ps if o is not q)
+            q["Ghi_chu"] = "; ".join(n for n in (q["Ghi_chu"], f"trùng ranh hoàn toàn với OBJECTID {other}") if n)
+dup_km2 = sum(q["Dien_tich_km2"] for ps in seen.values() for q in ps[1:])
 
 dump({"type": "FeatureCollection", "features": feats}, "exploration_licences_2024.geojson")
 write_csv(rows, "exploration_licences_2024.csv")
@@ -212,6 +244,8 @@ qa["licences"] = {
     "n_gold": sum(r["Co_vang"] for r in rows), "n_copper": sum(r["Co_dong"] for r in rows),
     "total_km2": round(sum(r["Dien_tich_km2"] for r in rows), 1),
     "total_geo_km2": round(sum(r["Dien_tich_hinh_hoc_km2"] or 0 for r in rows), 1),
+    "total_km2_no_duplicate": round(sum(r["Dien_tich_km2"] for r in rows) - dup_km2, 1),
+    "geometry_fixed_OBJECTID": fixed, "duplicate_geometry_OBJECTID": dup_groups,
     "n_provinces": len([k for k in byp if k != "Chưa rõ"]),
     "province_text_vs_spatial_mismatch_OBJECTID": mismatch,
     "area_unit_fixed": [r["OBJECTID"] for r in rows if "ghi theo ha" in r["Ghi_chu"]],
